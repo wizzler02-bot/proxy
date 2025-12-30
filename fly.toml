@@ -1,0 +1,49 @@
+# m3u8 Node.js Proxy Configuration for Fly.io
+
+app = "m3u8-proxy-node"
+primary_region = "lax"  # Los Angeles - good global reach
+
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  strategy = "rolling"
+  max_unavailable = 1
+
+[env]
+  PORT = "3000"
+  NODE_ENV = "production"
+  LOG_LEVEL = "info"
+  CACHE_TTL = "300"
+  SEGMENT_CACHE_TTL = "3600"
+  RATE_LIMIT_WINDOW = "60000"
+  RATE_LIMIT_MAX = "100"
+
+[[services]]
+  internal_port = 3000
+  protocol = "tcp"
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 1
+  
+  [services.concurrency]
+    hard_limit = 250
+    soft_limit = 200
+    type = "connections"
+
+  [[services.ports]]
+    port = 80
+    handlers = ["http"]
+    force_https = true
+
+  [[services.ports]]
+    port = 443
+    handlers = ["http", "tls"]
+
+  [[services.http_checks]]
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/health"
+    protocol = "http"
+    tls_skip_verify = false
